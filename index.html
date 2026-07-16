@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Viewer Games Control Panel</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="control-page">
+  <main class="control-shell">
+    <header class="control-header">
+      <div>
+        <p class="eyebrow">STREAM CONTROL PANEL</p>
+        <h1>Viewer Games</h1>
+        <p class="subtext">Build the roster, generate events, and reveal one action at a time.</p>
+      </div>
+      <div class="header-actions">
+        <button id="openOverlayBtn" class="btn secondary">Open Stream Overlay</button>
+        <button id="resetGameBtn" class="btn danger">Reset Game</button>
+      </div>
+    </header>
+
+    <section class="panel settings-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">GAME SETUP</p>
+          <h2>Settings</h2>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <label>
+          Game title
+          <input id="gameTitleInput" type="text" value="Viewer Games" maxlength="40" />
+        </label>
+
+        <label>
+          Number of districts
+          <select id="districtCountSelect">
+            <option value="4">4 districts</option>
+            <option value="6">6 districts</option>
+            <option value="8">8 districts</option>
+            <option value="10">10 districts</option>
+            <option value="12" selected>12 districts</option>
+          </select>
+        </label>
+
+        <label>
+          Players per district
+          <select id="playersPerDistrictSelect">
+            <option value="1">1 player</option>
+            <option value="2" selected>2 players</option>
+          </select>
+        </label>
+
+        <label>
+          Current phase
+          <select id="phaseSelect">
+            <option value="Roster Reveal">Roster Reveal</option>
+            <option value="Opening Scramble">Opening Scramble</option>
+            <option value="Day">Day</option>
+            <option value="Night">Night</option>
+            <option value="Arena Event">Arena Event</option>
+            <option value="Fallen Viewers">Fallen Viewers</option>
+            <option value="Finale">Finale</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="inline-actions">
+        <button id="buildRosterBtn" class="btn primary">Build Roster</button>
+        <button id="saveSetupBtn" class="btn secondary">Save Setup</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">PLAYERS</p>
+          <h2>District Roster</h2>
+        </div>
+        <span id="rosterSummary" class="status-pill">0 players</span>
+      </div>
+      <div id="rosterEditor" class="roster-editor"></div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">LIVE EVENT</p>
+          <h2>One Action at a Time</h2>
+        </div>
+        <span id="aliveCounter" class="status-pill green">0 alive</span>
+      </div>
+
+      <div class="event-builder">
+        <label class="full-width">
+          Event text
+          <textarea id="eventTextInput" rows="4" placeholder="Example: ShadowWolf grabs a supply bag while PixelQueen retreats into the forest."></textarea>
+        </label>
+
+        <div class="event-tools">
+          <label>
+            Event type
+            <select id="eventTypeSelect">
+              <option value="neutral">Neutral</option>
+              <option value="supply">Supply</option>
+              <option value="danger">Danger</option>
+              <option value="elimination">Elimination</option>
+              <option value="sponsor">Sponsor</option>
+              <option value="victory">Victory</option>
+            </select>
+          </label>
+
+          <label>
+            Player to eliminate
+            <select id="eliminatePlayerSelect">
+              <option value="">No elimination</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="inline-actions">
+          <button id="generateEventBtn" class="btn secondary">Generate Random Event</button>
+          <button id="generateDangerBtn" class="btn secondary">Generate Danger Event</button>
+          <button id="generateEliminationBtn" class="btn danger">Generate Elimination Event</button>
+          <button id="revealEventBtn" class="btn primary">Reveal Event</button>
+          <button id="clearEventBtn" class="btn secondary">Clear Overlay Event</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">OVERLAY SCREENS</p>
+          <h2>Display Controls</h2>
+        </div>
+      </div>
+
+      <div class="screen-buttons">
+        <button data-screen="title" class="btn secondary screen-btn">Title Screen</button>
+        <button data-screen="roster" class="btn secondary screen-btn">Roster</button>
+        <button data-screen="event" class="btn secondary screen-btn">Current Event</button>
+        <button data-screen="fallen" class="btn secondary screen-btn">Fallen Viewers</button>
+        <button data-screen="remaining" class="btn secondary screen-btn">Remaining Players</button>
+        <button data-screen="victor" class="btn secondary screen-btn">Victor Screen</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">AUTOMATIC GAME MODE</p>
+          <h2>Run the Game Automatically</h2>
+        </div>
+        <span id="autoModeStatus" class="status-pill">Stopped</span>
+      </div>
+
+      <p class="subtext">
+        Automatic mode randomly generates each event, chooses who is involved,
+        selects eliminations, updates player statuses, and displays every action
+        on the stream overlay. Manual controls remain available at all times.
+      </p>
+
+      <div class="settings-grid">
+        <label>
+          Time between actions
+          <select id="autoDelaySelect">
+            <option value="3000">3 seconds</option>
+            <option value="5000" selected>5 seconds</option>
+            <option value="8000">8 seconds</option>
+            <option value="10000">10 seconds</option>
+            <option value="15000">15 seconds</option>
+            <option value="20000">20 seconds</option>
+            <option value="30000">30 seconds</option>
+          </select>
+        </label>
+
+        <label>
+          Elimination frequency
+          <select id="autoEliminationRateSelect">
+            <option value="0.15">Low — 15%</option>
+            <option value="0.25" selected>Normal — 25%</option>
+            <option value="0.35">High — 35%</option>
+            <option value="0.50">Very high — 50%</option>
+          </select>
+        </label>
+
+        <label>
+          Fallen viewer screen
+          <select id="autoFallenScreenSelect">
+            <option value="yes" selected>Show after eliminations</option>
+            <option value="no">Do not show automatically</option>
+          </select>
+        </label>
+
+        <label>
+          Stop when a Victor is chosen
+          <select id="autoStopAtVictorSelect">
+            <option value="yes" selected>Yes</option>
+            <option value="no">No</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="inline-actions">
+        <button id="startAutoModeBtn" class="btn primary">Start Automatic Game</button>
+        <button id="pauseAutoModeBtn" class="btn secondary">Pause</button>
+        <button id="runOneAutoEventBtn" class="btn secondary">Run One Automatic Event</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">GAME MANAGEMENT</p>
+          <h2>Manual Status Controls</h2>
+        </div>
+      </div>
+
+      <div class="manual-grid">
+        <label>
+          Select player
+          <select id="manualPlayerSelect"></select>
+        </label>
+
+        <label>
+          New status
+          <select id="manualStatusSelect">
+            <option value="alive">Alive</option>
+            <option value="injured">Injured</option>
+            <option value="eliminated">Eliminated</option>
+            <option value="victor">Victor</option>
+          </select>
+        </label>
+
+        <button id="applyStatusBtn" class="btn primary align-end">Apply Status</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Viewer Games Overlay</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="overlay-page">
+  <main id="overlayRoot" class="overlay-root">
+    <section id="screenTitle" class="overlay-screen active">
+      <div class="title-mark">VG</div>
+      <p class="eyebrow">LIVE STREAM EVENT</p>
+      <h1 id="overlayGameTitle">Viewer Games</h1>
+      <p id="overlayTitleSubtext" class="overlay-subtitle">Only one viewer will remain.</p>
+    </section>
+
+    <section id="screenRoster" class="overlay-screen">
+      <div class="overlay-topbar">
+        <div>
+          <p class="eyebrow">PLAYER INTRODUCTION</p>
+          <h2 id="rosterGameTitle">Viewer Games</h2>
+        </div>
+        <div id="rosterAliveCount" class="overlay-counter">0 alive</div>
+      </div>
+      <div id="overlayRosterGrid" class="overlay-roster-grid"></div>
+    </section>
+
+    <section id="screenEvent" class="overlay-screen">
+      <div class="event-stage">
+        <p id="overlayPhase" class="eyebrow">ARENA EVENT</p>
+        <div id="overlayEventCard" class="overlay-event-card neutral">
+          <div id="overlayEventIcon" class="event-icon">◆</div>
+          <p id="overlayEventText">Waiting for the next event...</p>
+        </div>
+        <div id="eventRemainingCount" class="remaining-chip">0 viewers remain</div>
+      </div>
+    </section>
+
+    <section id="screenFallen" class="overlay-screen">
+      <div class="overlay-topbar">
+        <div>
+          <p class="eyebrow red-text">FALLEN VIEWERS</p>
+          <h2>Those Lost in the Arena</h2>
+        </div>
+      </div>
+      <div id="fallenGrid" class="fallen-grid"></div>
+    </section>
+
+    <section id="screenRemaining" class="overlay-screen">
+      <div class="event-stage">
+        <p class="eyebrow">STATUS UPDATE</p>
+        <div class="remaining-number" id="remainingNumber">0</div>
+        <h2>Viewers Remaining</h2>
+        <div id="remainingNames" class="remaining-names"></div>
+      </div>
+    </section>
+
+    <section id="screenVictor" class="overlay-screen">
+      <div class="victor-stage">
+        <p class="eyebrow gold-text">THE VIEWER GAMES VICTOR</p>
+        <div class="victor-crown">♛</div>
+        <div id="victorAvatar" class="victor-avatar">?</div>
+        <h1 id="victorName">No Victor Selected</h1>
+        <p id="victorDistrict">District —</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="overlay.js"></script>
+</body>
+</html>

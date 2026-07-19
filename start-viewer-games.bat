@@ -13,7 +13,7 @@ echo.
 
 where py >nul 2>nul
 if %errorlevel%==0 (
-    start "" "http://localhost:8080/index.html"
+    start "" "http://localhost:8080/index.html?v=11.1"
     timeout /t 2 /nobreak >nul
     py -m http.server 8080
     goto :end
@@ -21,7 +21,7 @@ if %errorlevel%==0 (
 
 where python >nul 2>nul
 if %errorlevel%==0 (
-    start "" "http://localhost:8080/index.html"
+    start "" "http://localhost:8080/index.html?v=11.1"
     timeout /t 2 /nobreak >nul
     python -m http.server 8080
     goto :end

@@ -4,19 +4,55 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Viewer Games Control Panel</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Modak&family=Black+Ops+One&family=Cinzel+Decorative:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=11.1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/branding/favicon-32.png?v=11">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/branding/favicon-16.png?v=11">
+  <link rel="shortcut icon" href="assets/branding/favicon.ico?v=11">
+  <link rel="apple-touch-icon" href="assets/branding/apple-touch-icon.png?v=11">
 </head>
 <body class="control-page">
+  <div id="appLoader" class="app-loader" role="status" aria-label="Loading Viewer Games">
+    <div class="loader-grid"></div>
+    <div class="loader-content">
+      <img class="loader-logo" src="assets/branding/t-logo.png?v=11" alt="Tromodis">
+      <h1>TROMODIS</h1>
+      <p>VIEWER GAMES</p>
+      <div class="loader-progress"><span></span></div>
+      <div class="loader-status">INITIALIZING...</div>
+    </div>
+  </div>
+
   <main class="control-shell">
     <header class="control-header">
-      <div>
-        <p class="eyebrow">STREAM CONTROL PANEL</p>
-        <h1>Viewer Games</h1>
-        <p class="subtext">Build the roster, generate events, and reveal one action at a time.</p>
+      <div class="control-brand">
+        <img class="control-logo" src="assets/branding/t-logo.png?v=10.6" alt="Tromodis logo" />
+        <div class="control-brand-copy">
+          <p class="eyebrow">STREAM CONTROL PANEL · BUILD V11.1</p>
+          <h1>TROMODIS</h1>
+          <p class="brand-subtitle">VIEWER GAMES</p>
+          <p class="subtext">Build the roster, generate events, and reveal one action at a time.</p>
+        </div>
       </div>
-      <div class="header-actions">
+      <div class="header-tools">
+        <nav class="social-links" aria-label="Social media links">
+          <!-- Replace these three href values with your own channel/profile links. -->
+          <a class="social-icon twitch" href="https://www.twitch.tv/tromodis" target="_blank" rel="noopener noreferrer" aria-label="Open Twitch">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h17v12l-5 5h-4l-3 3H6v-3H2V6zm2 2v13h4v2l2-2h4l3-3V4zm4 3h2v6h-2zm5 0h2v6h-2z"/></svg>
+          </a>
+          <a class="social-icon youtube" href="https://www.youtube.com/@tromodis" target="_blank" rel="noopener noreferrer" aria-label="Open YouTube">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.8 15.5v-7l6 3.5z"/></svg>
+          </a>
+          <a class="social-icon tiktok" href="https://www.tiktok.com/@tromodis" target="_blank" rel="noopener noreferrer" aria-label="Open TikTok">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 2h3.1c.3 1.8 1.4 3.3 3.1 4.2v3.1a8.2 8.2 0 0 1-3.1-.8v6.3a6.3 6.3 0 1 1-5.4-6.2v3.2a3.2 3.2 0 1 0 2.3 3z"/></svg>
+          </a>
+        </nav>
+        <div class="header-actions">
         <button id="openOverlayBtn" class="btn secondary">Open Stream Overlay</button>
         <button id="resetGameBtn" class="btn danger">Reset Game</button>
+        </div>
       </div>
     </header>
 
@@ -151,6 +187,40 @@
     <section class="panel">
       <div class="section-heading">
         <div>
+          <p class="eyebrow">SAVE MANAGEMENT</p>
+          <h2>Save and Load Builds</h2>
+        </div>
+        <span id="saveStatus" class="status-pill">Browser autosave active</span>
+      </div>
+
+      <p class="subtext">
+        Export the complete game as a JSON save file. You can store it, upload it
+        to another computer, or reload it later. Browser autosave still works normally.
+      </p>
+
+      <div class="settings-grid">
+        <label>
+          Save file name
+          <input id="saveFileNameInput" type="text" value="viewer-games-save" maxlength="60" />
+        </label>
+
+        <label>
+          Import a saved build
+          <input id="loadSaveFileInput" type="file" accept=".json,application/json" />
+        </label>
+      </div>
+
+      <div class="inline-actions">
+        <button id="exportSaveBtn" class="btn primary">Download Save File</button>
+        <button id="importSaveBtn" class="btn secondary">Load Selected Save</button>
+        <button id="saveBrowserBtn" class="btn secondary">Save to Browser Now</button>
+        <button id="newGameKeepRosterBtn" class="btn secondary">New Game — Keep Roster</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
           <p class="eyebrow">AUTOMATIC GAME MODE</p>
           <h2>Run the Game Automatically</h2>
         </div>
@@ -240,6 +310,20 @@
     </section>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=11.1"></script>
+  <script>
+    (() => {
+      const loader = document.getElementById("appLoader");
+      if (!loader) return;
+      const wait = new Promise(r => setTimeout(r, 1250));
+      const ready = document.readyState === "complete"
+        ? Promise.resolve()
+        : new Promise(r => addEventListener("load", r, {once:true}));
+      Promise.all([wait, ready]).then(() => {
+        loader.classList.add("ready");
+        setTimeout(() => loader.remove(), 650);
+      });
+    })();
+  </script>
 </body>
 </html>

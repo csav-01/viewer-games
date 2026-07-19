@@ -2,7 +2,18 @@ const STORAGE_KEY = "viewerGamesStateV1";
 
 function getState() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    const players = Array.isArray(saved.players)
+      ? saved.players.map((player, index) => ({
+          ...player,
+          avatarIndex: index + 1
+        }))
+      : [];
+
+    return {
+      ...saved,
+      players
+    };
   } catch {
     return {};
   }
@@ -26,11 +37,18 @@ function statusLabel(status) {
   }[status] || "Alive";
 }
 
-function avatarMarkup(player, className = "avatar") {
-  if (player.avatar) {
-    return `<div class="${className}" style="background-image:url('${player.avatar.replace(/'/g, "%27")}');background-size:cover;background-position:center;"></div>`;
-  }
-  return `<div class="${className}">${initials(player.name)}</div>`;
+function avatarPath(player, fallbackIndex = 0) {
+  const requested = Number(player?.avatarIndex);
+  const number = Math.min(
+    24,
+    Math.max(1, Number.isFinite(requested) && requested > 0 ? requested : fallbackIndex + 1)
+  );
+
+  return `assets/avatars/avatar-${String(number).padStart(2, "0")}.png`;
+}
+
+function avatarMarkup(player, className = "avatar", fallbackIndex = 0) {
+  return `<div class="${className}" style="background-image:url('${avatarPath(player, fallbackIndex)}')"></div>`;
 }
 
 function renderOverlay() {
@@ -66,26 +84,32 @@ function renderOverlay() {
     const districtPlayers = players.filter(p => p.district === district);
     const card = document.createElement("div");
     card.className = "overlay-district";
-    card.innerHTML = `<h3>District ${district}</h3>` + districtPlayers.map(player => `
-      <div class="overlay-player ${player.status}">
-        ${avatarMarkup(player)}
-        <div class="player-copy">
-          <strong>${escapeHtml(player.name)}</strong>
-          <span>${statusLabel(player.status)}</span>
+    card.innerHTML = `<h3>District ${district}</h3>` + districtPlayers.map(player => {
+      const rosterIndex = players.findIndex(item => item.id === player.id);
+      return `
+        <div class="overlay-player ${player.status}">
+          ${avatarMarkup(player, "avatar", rosterIndex)}
+          <div class="player-copy">
+            <strong>${escapeHtml(player.name)}</strong>
+            <span>${statusLabel(player.status)}</span>
+          </div>
         </div>
-      </div>
-    `).join("");
+      `;
+    }).join("");
     rosterGrid.appendChild(card);
   }
 
   document.getElementById("fallenGrid").innerHTML = fallen.length
-    ? fallen.map(player => `
-      <div class="fallen-card">
-        ${avatarMarkup(player)}
-        <strong>${escapeHtml(player.name)}</strong>
-        <p>District ${player.district}</p>
-      </div>
-    `).join("")
+    ? fallen.map(player => {
+      const rosterIndex = players.findIndex(item => item.id === player.id);
+      return `
+        <div class="fallen-card">
+          ${avatarMarkup(player, "avatar", rosterIndex)}
+          <strong>${escapeHtml(player.name)}</strong>
+          <p>District ${player.district}</p>
+        </div>
+      `;
+    }).join("")
     : `<div class="fallen-card"><strong>No fallen viewers yet.</strong></div>`;
 
   document.getElementById("remainingNumber").textContent = alivePlayers.length;
@@ -95,8 +119,9 @@ function renderOverlay() {
   document.getElementById("victorName").textContent = victor?.name || "No Victor Selected";
   document.getElementById("victorDistrict").textContent = victor ? `District ${victor.district}` : "District —";
   const victorAvatar = document.getElementById("victorAvatar");
-  victorAvatar.textContent = victor ? initials(victor.name) : "?";
-  victorAvatar.style.backgroundImage = victor?.avatar ? `url('${victor.avatar.replace(/'/g, "%27")}')` : "";
+  victorAvatar.textContent = victor ? "" : "?";
+  const victorIndex = victor ? players.findIndex(player => player.id === victor.id) : 0;
+  victorAvatar.style.backgroundImage = victor ? `url('${avatarPath(victor, victorIndex)}')` : "";
   victorAvatar.style.backgroundSize = "cover";
   victorAvatar.style.backgroundPosition = "center";
 
@@ -125,3 +150,42 @@ function escapeHtml(value = "") {
 window.addEventListener("storage", renderOverlay);
 setInterval(renderOverlay, 500);
 renderOverlay();
+
+
+// BUILD V11.1 — Fallen list scroll controls.
+(() => {
+  const grid = document.getElementById("fallenGrid");
+  const up = document.getElementById("fallenScrollUp");
+  const down = document.getElementById("fallenScrollDown");
+  if (!grid || !up || !down) return;
+
+  const updateButtons = () => {
+    const maxScroll = Math.max(0, grid.scrollHeight - grid.clientHeight);
+    up.disabled = grid.scrollTop <= 2;
+    down.disabled = grid.scrollTop >= maxScroll - 2;
+  };
+
+  const move = direction => {
+    const amount = Math.max(240, Math.round(grid.clientHeight * .72));
+    grid.scrollBy({ top: direction * amount, behavior: "smooth" });
+  };
+
+  up.addEventListener("click", () => move(-1));
+  down.addEventListener("click", () => move(1));
+  grid.addEventListener("scroll", updateButtons, { passive: true });
+  grid.addEventListener("keydown", event => {
+    if (event.key === "ArrowDown" || event.key === "PageDown") {
+      event.preventDefault(); move(1);
+    }
+    if (event.key === "ArrowUp" || event.key === "PageUp") {
+      event.preventDefault(); move(-1);
+    }
+    if (event.key === "Home") { event.preventDefault(); grid.scrollTo({top:0,behavior:"smooth"}); }
+    if (event.key === "End") { event.preventDefault(); grid.scrollTo({top:grid.scrollHeight,behavior:"smooth"}); }
+  });
+
+  const observer = new MutationObserver(() => requestAnimationFrame(updateButtons));
+  observer.observe(grid, { childList: true });
+  addEventListener("resize", updateButtons);
+  requestAnimationFrame(updateButtons);
+})();

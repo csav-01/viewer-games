@@ -36,15 +36,179 @@ const els = {
   autoEliminationRate: document.getElementById("autoEliminationRateSelect"),
   autoFallenScreen: document.getElementById("autoFallenScreenSelect"),
   autoStopAtVictor: document.getElementById("autoStopAtVictorSelect"),
-  autoModeStatus: document.getElementById("autoModeStatus")
+  autoModeStatus: document.getElementById("autoModeStatus"),
+  saveFileName: document.getElementById("saveFileNameInput"),
+  loadSaveFile: document.getElementById("loadSaveFileInput"),
+  saveStatus: document.getElementById("saveStatus")
 };
 
 let autoTimer = null;
 
+function sanitizeFileName(value) {
+  const cleaned = String(value || "viewer-games-save")
+    .trim()
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, "-")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^\.+|\.+$/g, "");
+
+  return cleaned || "viewer-games-save";
+}
+
+function setSaveStatus(message, isSuccess = true) {
+  if (!els?.saveStatus) return;
+  els.saveStatus.textContent = message;
+  els.saveStatus.className = isSuccess ? "status-pill green" : "status-pill";
+}
+
+function createSavePackage() {
+  return {
+    format: "viewer-games-save",
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    game: structuredClone(state)
+  };
+}
+
+function validateImportedSave(data) {
+  if (!data || typeof data !== "object") {
+    throw new Error("The selected file is not a valid Viewer Games save.");
+  }
+
+  const importedState =
+    data.format === "viewer-games-save" && data.game
+      ? data.game
+      : data;
+
+  if (!importedState || typeof importedState !== "object") {
+    throw new Error("The save file does not contain game data.");
+  }
+
+  if (!Array.isArray(importedState.players)) {
+    throw new Error("The save file is missing its player roster.");
+  }
+
+  return {
+    ...structuredClone(defaultState),
+    ...importedState,
+    players: importedState.players.map((player, index) => ({
+      id: player.id || crypto.randomUUID(),
+      name: String(player.name || `Viewer ${index + 1}`),
+      district: Number(player.district) || 1,
+      avatarIndex: index + 1,
+      status: ["alive", "injured", "eliminated", "victor"].includes(player.status)
+        ? player.status
+        : "alive"
+    })),
+    autoMode: false
+  };
+}
+
+function exportSaveFile() {
+  syncAutoSettings();
+  state.title = els.title.value.trim() || "Viewer Games";
+  state.phase = els.phase.value;
+  saveState();
+
+  const packageData = createSavePackage();
+  const blob = new Blob(
+    [JSON.stringify(packageData, null, 2)],
+    { type: "application/json" }
+  );
+
+  const fileName = `${sanitizeFileName(els.saveFileName.value)}.json`;
+  const downloadUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = downloadUrl;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(downloadUrl);
+
+  setSaveStatus(`Downloaded ${fileName}`);
+}
+
+async function importSaveFile() {
+  const file = els.loadSaveFile.files?.[0];
+
+  if (!file) {
+    alert("Choose a JSON save file first.");
+    return;
+  }
+
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+
+    clearTimeout(autoTimer);
+    autoTimer = null;
+    state = validateImportedSave(data);
+
+    saveState();
+    render();
+    setSaveStatus(`Loaded ${file.name}`);
+    alert("Your Viewer Games save was loaded successfully.");
+  } catch (error) {
+    console.error(error);
+    setSaveStatus("Save could not be loaded", false);
+    alert(error.message || "The selected save file could not be loaded.");
+  }
+}
+
+function saveToBrowserNow() {
+  syncAutoSettings();
+  state.title = els.title.value.trim() || "Viewer Games";
+  state.phase = els.phase.value;
+  saveState();
+  setSaveStatus(`Saved in browser at ${new Date().toLocaleTimeString()}`);
+}
+
+function newGameKeepRoster() {
+  if (!confirm("Start a new game while keeping the current roster and districts?")) {
+    return;
+  }
+
+  clearTimeout(autoTimer);
+  autoTimer = null;
+
+  state.players = state.players.map(player => ({
+    ...player,
+    status: "alive"
+  }));
+  state.currentEvent = "";
+  state.eventType = "neutral";
+  state.phase = "Roster Reveal";
+  state.currentScreen = "roster";
+  state.autoMode = false;
+  state.lastEventWasElimination = false;
+
+  saveState();
+  render();
+  setSaveStatus("New game created with the same roster");
+}
+
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return saved ? {...defaultState, ...saved} : structuredClone(defaultState);
+
+    if (!saved) {
+      return structuredClone(defaultState);
+    }
+
+    const loaded = {
+      ...structuredClone(defaultState),
+      ...saved
+    };
+
+    loaded.players = Array.isArray(saved.players)
+      ? saved.players.map((player, index) => ({
+          ...player,
+          avatarIndex: index + 1
+        }))
+      : [];
+
+    return loaded;
   } catch {
     return structuredClone(defaultState);
   }
@@ -57,7 +221,14 @@ function saveState() {
 
 function ensureRoster(force = false) {
   const needed = state.districtCount * state.playersPerDistrict;
-  if (!force && state.players.length === needed) return;
+
+  if (!force && state.players.length === needed) {
+    state.players.forEach((player, index) => {
+      player.avatarIndex = index + 1;
+    });
+    saveState();
+    return;
+  }
 
   const old = [...state.players];
   state.players = [];
@@ -70,15 +241,20 @@ function ensureRoster(force = false) {
         id: crypto.randomUUID(),
         name: `Viewer ${index + 1}`,
         district: d,
-        avatar: "",
+        avatarIndex: index + 1,
         status: "alive"
       });
       state.players[state.players.length - 1].district = d;
+      state.players[state.players.length - 1].avatarIndex = index + 1;
     }
   }
 }
 
 function render() {
+  state.players.forEach((player, index) => {
+    player.avatarIndex = index + 1;
+  });
+
   els.title.value = state.title;
   els.districtCount.value = String(state.districtCount);
   els.playersPerDistrict.value = String(state.playersPerDistrict);
@@ -91,6 +267,10 @@ function render() {
   els.autoStopAtVictor.value = state.autoStopAtVictor === false ? "no" : "yes";
   els.autoModeStatus.textContent = state.autoMode ? "Running" : "Stopped";
   els.autoModeStatus.className = state.autoMode ? "status-pill green" : "status-pill";
+
+  if (!els.saveFileName.value.trim()) {
+    els.saveFileName.value = sanitizeFileName(state.title || "viewer-games-save");
+  }
 
   renderRosterEditor();
   renderPlayerSelects();
@@ -110,9 +290,22 @@ function renderRosterEditor() {
       .forEach(player => {
         const row = document.createElement("div");
         row.className = "player-row";
+        const avatarNumber = state.players.indexOf(player) + 1;
+        player.avatarIndex = avatarNumber;
         row.innerHTML = `
-          <input type="text" value="${escapeHtml(player.name)}" data-field="name" data-id="${player.id}" maxlength="24" aria-label="Viewer name" />
-          <input type="text" value="${escapeHtml(player.avatar || "")}" data-field="avatar" data-id="${player.id}" placeholder="Optional image URL" aria-label="Avatar URL" />
+          <img
+            class="roster-avatar-preview"
+            src="assets/avatars/avatar-${String(avatarNumber).padStart(2, "0")}.png"
+            alt="Built-in chibi avatar ${avatarNumber}"
+          />
+          <input
+            type="text"
+            value="${escapeHtml(player.name)}"
+            data-field="name"
+            data-id="${player.id}"
+            maxlength="24"
+            aria-label="Viewer name"
+          />
         `;
         card.appendChild(row);
       });
@@ -481,6 +674,10 @@ document.getElementById("runOneAutoEventBtn").addEventListener("click", () => {
   syncAutoSettings();
   runAutomaticEvent();
 });
+document.getElementById("exportSaveBtn").addEventListener("click", exportSaveFile);
+document.getElementById("importSaveBtn").addEventListener("click", importSaveFile);
+document.getElementById("saveBrowserBtn").addEventListener("click", saveToBrowserNow);
+document.getElementById("newGameKeepRosterBtn").addEventListener("click", newGameKeepRoster);
 
 document.querySelectorAll(".screen-btn").forEach(button => {
   button.addEventListener("click", () => setScreen(button.dataset.screen));
